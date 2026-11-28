@@ -347,14 +347,11 @@ def build_scheduler(cfg: Config) -> AsyncIOScheduler:
         replace_existing=True,
         misfire_grace_time=3600,
     )
-    scheduler.add_job(
-        keep_alive_job,
-        IntervalTrigger(seconds=KEEP_ALIVE_INTERVAL.total_seconds()),
-        args=[cfg],
-        id="keep_alive",
-        replace_existing=True,
-        misfire_grace_time=60,
-    )
+    # keep_alive_job is deliberately not scheduled. A SELECT 1 every 4 minutes
+    # kept Neon's compute from ever suspending (it idles out after 5), which
+    # costs ~180 CU-hours a month against the free plan's 100 and took the
+    # demo down mid-November 2026. Neon wakes on the first query in about a
+    # second; letting it sleep is the cheaper trade.
     return scheduler
 
 

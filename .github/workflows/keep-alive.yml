@@ -6,8 +6,7 @@ name: Keep API alive
 # either; it sleeps when Render sleeps. So this is the external pinger.
 #
 # Every 5 minutes (the smallest interval GitHub allows) it hits /health, which
-# wakes Render, and /health/ready, which opens a database connection and wakes
-# Neon. A cold Render instance takes 30 to 60 seconds to answer, so the first
+# wakes Render. It leaves Neon alone on purpose: see the comment on the step. A cold Render instance takes 30 to 60 seconds to answer, so the first
 # attempt is allowed to time out and a second attempt follows; the first
 # request already started the wake-up even when it times out.
 #
@@ -51,5 +50,7 @@ jobs:
             echo "::warning::$path did not return 200 after 3 attempts (last: $code)"
             return 0
           }
+          # Render only. Not /health/ready: that opens a database connection,
+          # and waking Neon every 5 minutes is what used up its free monthly
+          # compute allowance in November 2026.
           ping /health
-          ping /health/ready

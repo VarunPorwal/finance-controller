@@ -1,5 +1,6 @@
 import createClient from "openapi-fetch";
 import type { paths } from "./api";
+import { resilientFetch } from "./demo-snapshot";
 
 // CLAUDE.md: "Frontend calls the generated client in web/lib/api.ts. Never
 // hand-write fetch." `api.ts` is openapi-typescript's type-only output
@@ -22,6 +23,9 @@ const demoToken = process.env.NEXT_PUBLIC_DEMO_TOKEN ?? "";
 export const apiClient = createClient<paths>({
   baseUrl,
   headers: demoToken ? { Authorization: `Bearer ${demoToken}` } : undefined,
+  // Falls back to a recorded demo run when the live API or its database is
+  // down (lib/demo-snapshot.ts), so the hosted demo never shows a blank app.
+  fetch: resilientFetch,
 });
 
 export type { paths } from "./api";

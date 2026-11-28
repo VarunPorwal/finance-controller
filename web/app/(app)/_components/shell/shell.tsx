@@ -7,6 +7,7 @@ import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 import { Assistant } from "./assistant";
 import { CommandPalette } from "./palette";
+import { SnapshotBanner } from "./snapshot-banner";
 
 function ShellBody({ children }: { children: ReactNode }) {
   const { sidebarOpen, setSidebarOpen } = useShell();
@@ -21,6 +22,7 @@ function ShellBody({ children }: { children: ReactNode }) {
         <Sidebar onNavigate={() => setSidebarOpen(false)} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
+        <SnapshotBanner />
         <Topbar />
         <div className="flex min-h-0 flex-1">
           <main className="app-scroll min-w-0 flex-1">{children}</main>
