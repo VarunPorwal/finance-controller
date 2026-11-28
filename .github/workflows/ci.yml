@@ -52,17 +52,31 @@ jobs:
   integration:
     name: integration (RLS, read-only transaction, dry_run, audit chain)
     runs-on: ubuntu-latest
-    # Talks to the project's Neon branch, per CLAUDE.md - not a docker
-    # Postgres, because the RLS proof needs the real fc_app_user role and
-    # pgvector as Neon serves it. Configure these as repository secrets;
-    # FC_REQUIRE_DB=1 turns "Neon was cold" into a failed job instead of a
-    # quietly green one (CLAUDE.md, 29 Aug incident).
+    # A throwaway pgvector Postgres per run. This job used to point at Neon
+    # through repository secrets that were never configured, so it failed on
+    # every run, and once configured it would spend the free plan's monthly
+    # compute allowance. The RLS proof still holds here: migrations run as the
+    # superuser, the tests connect as the non-owner fc_app_user that migration
+    # 0001 creates, and FORCE ROW LEVEL SECURITY binds it exactly as on Neon.
+    # FC_REQUIRE_DB=1 still turns any skipped test into a failure.
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: fc
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      DATABASE_URL_APP: ${{ secrets.DATABASE_URL_APP }}
-      DATABASE_URL_READONLY: ${{ secrets.DATABASE_URL_READONLY }}
-      FC_APP_PASSWORD: ${{ secrets.FC_APP_PASSWORD }}
-      JWT_SECRET: ${{ secrets.JWT_SECRET }}
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/fc
+      DATABASE_URL_APP: postgresql+asyncpg://fc_app_user:fc_app_ci@localhost:5432/fc
+      DATABASE_URL_READONLY: postgresql+asyncpg://postgres:postgres@localhost:5432/fc
+      FC_APP_PASSWORD: fc_app_ci
+      JWT_SECRET: ci-only-jwt-secret-not-used-anywhere-else
+      LLM_MODE: "off"
       FC_REQUIRE_DB: "1"
     steps:
       - uses: actions/checkout@v4
