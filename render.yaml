@@ -19,7 +19,10 @@ services:
     # SEED=42 N=500 matches the values `make generate`/CI use, so the demo
     # corpus here is byte-identical to the one used locally and in CI.
     buildCommand: pip install uv && uv sync --frozen && SEED=42 N=500 uv run python -m fc.generator.seed
-    startCommand: uv run alembic upgrade head && uv run uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    # A failed migration must not keep the API down: when Neon is suspended
+    # or over quota, the API still boots, /health answers, DB routes return
+    # 5xx and the frontend falls back to its demo snapshot immediately.
+    startCommand: (uv run alembic upgrade head || echo "alembic upgrade failed; starting without migrating") && uv run uvicorn api.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
       # Database — Neon. DATABASE_URL is the owner role (migrations);
